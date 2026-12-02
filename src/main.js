@@ -30,6 +30,18 @@ async function checkLogin() {
   
 };
 
+async function doLogin() {
+  const msgEl = document.querySelector("#logged-msg");
+  const userId = document.querySelector("#userId").value;
+  const password = document.querySelector("#password").value;
+
+  try {
+    await invoke("login", {userId, password});
+    msgEl.textContent = "ログイン成功";
+  } catch (error) {
+    msgEl.textContent = error;
+  }
+}
 /*
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelector("#loginBtn").addEventListener("click", checkLogin);

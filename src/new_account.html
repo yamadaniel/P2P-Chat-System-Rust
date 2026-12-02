@@ -21,15 +21,17 @@
         <form action="" method="">
 
           <div id="mail">
-            <p>メールアドレス</p>
+            <label for="email">メールアドレス</label>
+            <br>
             <input type="email" id="email" name="email" autocomplete="email" 
             placeholder="example@example.com" required>
           </div>
 
           <br>
 
-          <div id="passwd">
-            <p>パスワード</p>
+          <div id="password">
+            <label for="password">パスワード</label>
+            <br>
             <input type="password" id="password" name="password" minlength="8" 
             autocomplete="new-password" placeholder="パスワードは8ケタ以上で設定してください" 
              required>
@@ -38,7 +40,8 @@
           <br>
 
           <div id="userId">
-            <p>ユーザーID</p>
+            <label for="userId">ユーザーID</label>
+            <br>
             <p class="small">このIDは以後変更できません</p>
             <p class="small">使用済みのユーザーIDは使用できません</p>
             <input type="text" id="user_id" name="user_id" minlength="5" required>

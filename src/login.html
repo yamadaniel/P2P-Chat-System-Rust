@@ -9,32 +9,27 @@
   </head>
 
   <body>
-      <header>
-        <a href="index.html"><img src="assets/error.jpg" height="60" alt="ホーム"></a>
-      </header>
+    <header>
+      <a href="index.html"><img src="assets/error.jpg" height="60" alt="ホーム"></a>
+    </header>
 
-      <main>
+    <main>
+      <form action="" method="">
 
-        <form action="" method="">
+        <div id="userId">
+          <label for="userId">ユーザーID</label>
+          <input type="text" id="userId" name="userId" autocomplete="username" required>
+        </div>
 
-          <div id="user_email">
-            <p>メールアドレス</p>
-            <input type="email" id="email" name="email" autocomplete="email" required>
-          </div>
+        <div id="user_passwd">
+          <label for="password">パスワード</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
 
-          <div id="user_passwd">
-            <p>パスワード</p>
-            <input type="password" id="password" name="password" autocomplete="current-password" required>
-          </div>
+        <input type="submit" class="button" value="ログイン">
 
-          <input type="submit" class="lbutton" value="ログイン">
+      </form>
+    </main>
 
-        </form>
-
-
-      </main>
-
-
-      
   </body>
 </html>
