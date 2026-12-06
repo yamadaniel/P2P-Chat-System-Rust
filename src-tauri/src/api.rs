@@ -70,17 +70,17 @@ pub async fn login(
 #[tauri::command]
 pub async fn register (
     state: tauri::State<'_, ApiState>,
-    p2p: tauri::State<'_, create::p2p::>
+    p2p: tauri::State<'_, crate::p2p::P2p>,
     display_name: String,
     password: String,
     user_id: String,
-    endpoint_id: p2p.endpoint.id().to_string()
-,
 ) -> Result<(), String> {
-    let res = State
+    let endpoint_id = p2p.endpoint.id().to_string();
+
+    let res = state
         .client
-        .post(format!("{MAIN_URL}/login"))
-        .json(&LoginRequest {user_id, password})
+        .post(format!("{MAIN_URL}/register"))
+        .json(&RegisterRequest { user_id, display_name, password, endpoint_id })
         .send()
         .await
         .map_err(|e| e.to_string())?;

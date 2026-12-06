@@ -42,6 +42,20 @@ async function doLogin() {
     msgEl.textContent = error;
   }
 }
+
+async function doRegister() {
+  const msgEl = document.querySelector("#logged-msg");
+  const userId = document.querySelector("#userId").value;
+  const displayName = document.querySelector("#displayName").value;
+  const password = document.querySelector("#password").value;
+
+  try {
+    await invoke("register", { userId, displayName, password });
+    msgEl.textContent = "登録成功";
+  } catch (error) {
+    msgEl.textContent = error;
+  }
+}
 /*
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelector("#loginBtn").addEventListener("click", checkLogin);
@@ -52,5 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
 */
 
 document.addEventListener('DOMContentLoaded',() => {
-  checkLogin();
+  document.querySelector("#loginBtn").addEventListener("click", doLogin);
+  document.querySelector("#registerBtn").addEventListener("click", doRegister);
 });

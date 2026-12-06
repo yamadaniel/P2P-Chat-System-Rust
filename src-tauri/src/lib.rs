@@ -25,7 +25,8 @@ pub fn run() {
             logged,
             p2p::my_id,
             p2p::send_message,
-            api::login
+            api::login,
+            api::register,
 
         ])
 
