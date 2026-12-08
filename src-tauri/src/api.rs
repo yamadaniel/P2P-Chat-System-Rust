@@ -156,3 +156,9 @@ pub async fn get_user(
     let user = res.json::<UserInfo>().await.map_err(|e| e.to_string())?;
     Ok(user)
 }
+
+#[tauri::command]
+pub fn logout(state: tauri::State<'_, ApiState>) {
+    *state.token.lock().unwrap() = None;
+    *state.user_id.lock().unwrap() = None;
+}

@@ -51,6 +51,7 @@ async function doLogin() {
 
 async function doRegister() {
   const msgEl = document.querySelector("#logged-msg");
+  const msgEl2 = document.querySelector("#logged-msg-aft")
   const userId = document.querySelector("#userId").value;
   const displayName = document.querySelector("#displayName").value;
   const password = document.querySelector("#password").value;
@@ -58,6 +59,10 @@ async function doRegister() {
   try {
     await invoke("register", { userId, displayName, password });
     msgEl.textContent = "登録成功";
+    msgEl2.textContent = "1秒後に自動で遷移します..."
+    setTimeout(() => {
+      location.href = "login.html";
+    }, 1500);
   } catch (error) {
     msgEl.textContent = error;
   }
@@ -73,6 +78,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener('DOMContentLoaded',() => {
   checkLogin();
+  setupSettings();
   document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
   document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
 });
+
+
+
+async function setupSettings() {
+  const idEl = document.querySelector("#settingsUserId");
+  if (!idEl) return;
+
+  const userId = await invoke("current_user");
+  const logoutBtn = document.querySelector("#logoutBtn");
+
+  if (!userId) {
+    logoutBtn.disabled = true;
+    return;
+  }
+
+  idEl.textContent = userId;
+  logoutBtn.addEventListener("click", doLogout);
+}
+
+async function doLogout() {
+  await invoke("logout");
+  location.href= "index.html";
+}
