@@ -34,9 +34,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
- 
-
-#[tauri::command]
-fn logged() -> String {
-    format!("絶対助ける！")
-}

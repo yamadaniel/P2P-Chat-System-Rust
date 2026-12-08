@@ -13,7 +13,7 @@ async function checkLogin() {
   const loginLink = document.querySelector("#loginURL");
   if (!loginLink) return;
 
-  const uesrId = await invoke("current_user");
+  const userId = await invoke("current_user");
   if (!userId) return;
 
   const nameEl = document.createElement("p");
@@ -32,12 +32,18 @@ async function checkLogin() {
 
 async function doLogin() {
   const msgEl = document.querySelector("#logged-msg");
+  const msgEl2 = document.querySelector("#logged-msg-aft");
   const userId = document.querySelector("#userId").value;
   const password = document.querySelector("#password").value;
 
   try {
     await invoke("login", {userId, password});
     msgEl.textContent = "ログイン成功";
+    msgEl2.textContent = "1秒後に自動で遷移します...";
+    document.querySelector("#loginBtn").disabled = true;
+    setTimeout(() => {
+      location.href = "index.html";
+    }, 1500);
   } catch (error) {
     msgEl.textContent = error;
   }
@@ -66,6 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
 */
 
 document.addEventListener('DOMContentLoaded',() => {
+  checkLogin();
   document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
   document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
 });
