@@ -10,25 +10,25 @@ async function greet() {
 }
 
 async function checkLogin() {
-  const msgEl = document.querySelector("#logged-msg");
+  const loginLink = document.querySelector("#loginURL");
+  if (!loginLink) return;
 
-  if(!msgEl) {
-    console.error("エラー: #logged-msgが見つかりません");
-    return;
-  }
+  const uesrId = await invoke("current_user");
+  if (!userId) return;
+
+  const nameEl = document.createElement("p");
+  nameEl.id = "loginName";
 
   try {
-    const result = await invoke("logged");
-
-    msgEl.textContent = result;
-    console.log("ログイン状態: ", result);
-
-  } catch(error) {
-    console.error("コマンド実行失敗: ", error);
-    msgEl.textContent = "エラーが発生しました";
+    const me = await invoke("get_user", { userId });
+    nameEl.textContent = me.display_name;
+  } catch (error) {
+    nameEl.textContent = userId;
   }
+  loginLink.replaceWith(nameEl);
   
-};
+}
+
 
 async function doLogin() {
   const msgEl = document.querySelector("#logged-msg");
@@ -66,6 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
 */
 
 document.addEventListener('DOMContentLoaded',() => {
-  document.querySelector("#loginBtn").addEventListener("click", doLogin);
-  document.querySelector("#registerBtn").addEventListener("click", doRegister);
+  document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
+  document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
 });

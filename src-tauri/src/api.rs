@@ -7,6 +7,7 @@ const MAIN_URL: &str ="https://main.winmirei.com";
 pub struct ApiState {
     pub client: reqwest::Client,
     pub token: Mutex<Option<String>>,
+    pub user_id: Mutex<Option<String>>,
 }
 
 impl ApiState {
@@ -14,6 +15,7 @@ impl ApiState {
         Self {
             client: reqwest::Client::new(),
             token: Mutex::new(None),
+            user_id: Mutex::new(None),
         }
     }
 }
@@ -48,7 +50,7 @@ pub async fn login(
     let res = state
         .client
         .post(format!("{MAIN_URL}/login"))
-        .json(&LoginRequest {user_id, password})
+        .json(&LoginRequest {user_id: user_id.clone(), password})
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -62,7 +64,13 @@ pub async fn login(
 
     let body = res.json::<LoginResponse>().await.map_err(|e| e.to_string())?;
     *state.token.lock().unwrap() = Some(body.token);
+    *state.user_id.lock().unwrap() = Some(user_id);
     Ok(())
+}
+
+#[tauri::command]
+pub fn current_user(state: tauri::State<'_, ApiState>) -> Option<String> {
+    state.user_id.lock().unwrap().clone()
 }
     
 
@@ -90,7 +98,7 @@ pub async fn register (
     }
 
     if res.status() == reqwest::StatusCode::CONFLICT {
-        return Err("IDが重複しています。別のIDを選択してください".to_string());
+        return Err("IDが重複しています。別のIDを選択してください。".to_string());
     }
 
     if !res.status().is_success() {
@@ -99,4 +107,52 @@ pub async fn register (
 
     Ok(())
     
+}
+
+
+#[derive(Serialize, Deserialize)]
+pub struct UserInfo {
+    user_id: String,
+    display_name: String,
+    endpoint_id: String,
+    online: bool,
+    
+}
+
+#[tauri::command]
+pub async fn get_user(
+    state: tauri::State<'_, ApiState>,
+    user_id: String,
+) -> Result<UserInfo, String> {
+
+    let token = state
+        .token
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("ログインしていません".to_string())?;
+
+    let res = state
+        .client
+        .get(format!("{MAIN_URL}/users/{user_id}"))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+
+    if res.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err("ユーザーが見つかりません。IDが間違っています。".to_string());
+    }
+
+    if res.status() == reqwest::StatusCode::UNAUTHORIZED {
+        return Err("認証時間が過ぎました。再ログインしてください。".to_string());
+    }
+
+    if !res.status().is_success() {
+        return Err(format!("サーバーエラー: {}", res.status()));
+    }
+
+    let user = res.json::<UserInfo>().await.map_err(|e| e.to_string())?;
+    Ok(user)
 }

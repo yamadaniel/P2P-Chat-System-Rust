@@ -20,16 +20,15 @@
         
         <form action="" method="">
 
-          <div id="mail">
-            <label for="email">メールアドレス</label>
+          <div id="display_name_box">
+            <label for="displayName">表示名</label>
             <br>
-            <input type="email" id="email" name="email" autocomplete="email" 
-            placeholder="example@example.com" required>
+            <input type="text" id="displayName" name="displayName" required>
           </div>
 
           <br>
 
-          <div id="password">
+          <div id="password_box">
             <label for="password">パスワード</label>
             <br>
             <input type="password" id="password" name="password" minlength="8" 
@@ -39,19 +38,21 @@
 
           <br>
 
-          <div id="userId">
+          <div id="user_id_box">
             <label for="userId">ユーザーID</label>
             <br>
             <p class="small">このIDは以後変更できません</p>
             <p class="small">使用済みのユーザーIDは使用できません</p>
-            <input type="text" id="user_id" name="user_id" minlength="5" required>
+            <input type="text" id="userId" name="userId" minlength="5" autocomplete="username" required>
           </div>
 
           <br>
 
-          <input type="submit" class="lbutton" value="登録">
+          <button type="button" id="registerBtn" class="lbutton">登録</button>
 
         </form> 
+
+        <p id="logged-msg"></p>
         
       </main>
 

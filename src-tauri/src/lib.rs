@@ -22,11 +22,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             greet,
-            logged,
+            api::current_user,
             p2p::my_id,
             p2p::send_message,
             api::login,
             api::register,
+            api::get_user
 
         ])
 

@@ -16,7 +16,7 @@
     <main>
       <form action="" method="">
 
-        <div id="userId">
+        <div id="user_id_box">
           <label for="userId">ユーザーID</label>
           <input type="text" id="userId" name="userId" autocomplete="username" required>
         </div>
@@ -26,9 +26,11 @@
           <input type="password" id="password" name="password" autocomplete="current-password" required>
         </div>
 
-        <input type="submit" class="button" value="ログイン">
+        <button type="button" id="loginBtn" class="button">ログイン</button>
 
       </form>
+
+      <p id="logged-msg"></p>
     </main>
 
   </body>
