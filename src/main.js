@@ -1,14 +1,5 @@
 const { invoke } = window.__TAURI__.core;
 
-
-let isLogin = 1;
-let returnMsgEl;
-
-async function greet() {
-  // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-  greetMsgEl.textContent = await invoke("greet", { name: greetInputEl.value });
-}
-
 async function checkLogin() {
   const loginLink = document.querySelector("#loginURL");
   if (!loginLink) return;
@@ -43,7 +34,7 @@ async function doLogin() {
     document.querySelector("#loginBtn").disabled = true;
     setTimeout(() => {
       location.href = "index.html";
-    }, 1500);
+    }, 1500); // 実際は1.5sだが便宜上1sと表示
   } catch (error) {
     msgEl.textContent = error;
   }
@@ -60,9 +51,10 @@ async function doRegister() {
     await invoke("register", { userId, displayName, password });
     msgEl.textContent = "登録成功";
     msgEl2.textContent = "1秒後に自動で遷移します..."
+    document.querySelector("#loginBtn").disabled = true;
     setTimeout(() => {
       location.href = "login.html";
-    }, 1500);
+    }, 1500); // 実際は1.5sだが便宜上1sと表示
   } catch (error) {
     msgEl.textContent = error;
   }
