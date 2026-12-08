@@ -51,7 +51,7 @@ async function doRegister() {
     await invoke("register", { userId, displayName, password });
     msgEl.textContent = "登録成功";
     msgEl2.textContent = "1秒後に自動で遷移します..."
-    document.querySelector("#loginBtn").disabled = true;
+    document.querySelector("#registerBtn").disabled = true;
     setTimeout(() => {
       location.href = "login.html";
     }, 1500); // 実際は1.5sだが便宜上1sと表示
