@@ -1,4 +1,5 @@
 "use strict";//厳格モードで実装
+let currentPeer = null; // 現在接続中のピアのIDを保持する変数
 
 /** 
  * id=your_containerに対してチャットUIを組み込む 
@@ -86,11 +87,10 @@ async function sendMEssage() {
     if (sending) return;
 
     const textarea = document.querySelector("#bms_send_message");
-    const partnerId = document.querySelector("#partner_id").value.trim();
     const text = textarea.value.trim();
 
-    if (!partnerId) {
-        alert("相手のIDを入力してください");
+    if (!currentPeer) {
+        alert("先に相手を検索してください");
         return;
     }
     if (!text) return;
@@ -98,7 +98,7 @@ async function sendMEssage() {
     sending = true;
     try {
         // Rustのsend_messageを呼ぶ。相手からACKが帰るまで待つ
-        await invoke("send_message", {to: partnerId, text: text});
+        await invoke("send_message", {to: currentPeer, endpoint_id, text: text});
         addMessage(text, true);
         textarea.value = "";
     } catch (e) {
@@ -131,4 +131,34 @@ async function setupChat() {
         document.querySelector("#bms_chat_user_name").
             textContent = event.payload.from.slice(0, 8);
     })
+
+    const name = (currentPeer && event.payload.from === currentPeer.endpoint_id)
+        ? currentPeer
+        : event.payload.from.slice(0, 8);
+    document.querySelector("#bms_chat_user_name").textContent = name;
+
+
+    // 検索ボタン
+    document.querySelector("#searchBtn").addEventListener("click", doSearch);
+}
+
+async function doSearch() {
+    const resultEl = document.querySelector("#search-result");
+    const userId = document.querySelector("#searchId").value.trim();
+    if (!userId) return  
+
+    try {
+        currentPeer = await invoke("get_user", {userId});
+        resultEl.textContent = "見つかりました";
+
+        // チャットのヘッダ０に相手の名前と状態を出す
+        document.querySelector("#bms_chat_user_name").textContent = currentPeer.display_name;
+        document.querySelector("#bms_status_icon").style.color = currentPeer.online ? "limegreen" : "gray";
+
+    } catch (e) {
+        currentPeer
+        resultEl.textContent = e;
+    }
+    
+
 }

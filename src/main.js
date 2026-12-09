@@ -22,6 +22,8 @@ async function checkLogin() {
 
 
 async function doLogin() {
+  const loginBtn = document.querySelector("#loginBtn");
+  if (loginBtn.disabled) return; // 二重送信防止
   const msgEl = document.querySelector("#logged-msg");
   const msgEl2 = document.querySelector("#logged-msg-aft");
   const userId = document.querySelector("#userId").value;
@@ -72,10 +74,30 @@ document.addEventListener('DOMContentLoaded',() => {
   checkLogin();
   setupSettings();
   document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
+  setupLoginKeys();
   document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
 });
 
 
+
+// ログイン画面: ユーザーIDでEnter→パスワードへ移動、パスワードでEnter→ログイン
+function setupLoginKeys() {
+  const userIdEl = document.querySelector("#userId");
+  const passwordEl = document.querySelector("#password");
+  if (!userIdEl || !passwordEl || !document.querySelector("#loginBtn")) return;
+
+  userIdEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return; // IME変換確定のEnterは無視
+    e.preventDefault();
+    passwordEl.focus();
+  });
+
+  passwordEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    doLogin();
+  });
+}
 
 async function setupSettings() {
   const idEl = document.querySelector("#settingsUserId");
