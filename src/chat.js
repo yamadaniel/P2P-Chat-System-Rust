@@ -83,7 +83,7 @@ function addMessage(text, isMine) {
 }
 
 // 送信ボタン or Enterで呼ばれる
-async function sendMEssage() {
+async function sendMessage() {
     if (sending) return;
 
     const textarea = document.querySelector("#bms_send_message");
@@ -98,7 +98,7 @@ async function sendMEssage() {
     sending = true;
     try {
         // Rustのsend_messageを呼ぶ。相手からACKが帰るまで待つ
-        await invoke("send_message", {to: currentPeer, endpoint_id, text: text});
+        await invoke("send_message", {to: currentPeer.endpoint_id, text: text});
         addMessage(text, true);
         textarea.value = "";
     } catch (e) {
@@ -114,29 +114,25 @@ async function setupChat() {
     document.querySelector("#my_id").value = myId;
 
     // 送信ボタン
-    document.querySelector("#bms_send_btn").addEventListener("click", sendMEssage);
+    document.querySelector("#bms_send_btn").addEventListener("click", sendMessage);
 
     // Enterで送信、Shift+Enterで改行（日本語変換中のEnterは無視）
     document.querySelector("#bms_send_message").addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
             e.preventDefault();
-            sendMEssage();
+            sendMessage();
         }
     });
 
     // Rustから "chat-message" イベントが来たら左側に表示
     await listen("chat-message", (event) => {
         addMessage(event.payload.text, false);
-        // ヘッダーに送信者IDの先頭8文字を出す
-        document.querySelector("#bms_chat_user_name").
-            textContent = event.payload.from.slice(0, 8);
+        // 送信者が検索した相手なら表示名、違えばIDの先頭8文字を出す
+        const name = (currentPeer && event.payload.from === currentPeer.endpoint_id)
+            ? currentPeer.display_name
+            : event.payload.from.slice(0, 8);
+        document.querySelector("#bms_chat_user_name").textContent = name;
     })
-
-    const name = (currentPeer && event.payload.from === currentPeer.endpoint_id)
-        ? currentPeer
-        : event.payload.from.slice(0, 8);
-    document.querySelector("#bms_chat_user_name").textContent = name;
-
 
     // 検索ボタン
     document.querySelector("#searchBtn").addEventListener("click", doSearch);
@@ -145,20 +141,18 @@ async function setupChat() {
 async function doSearch() {
     const resultEl = document.querySelector("#search-result");
     const userId = document.querySelector("#searchId").value.trim();
-    if (!userId) return  
+    if (!userId) return;
 
     try {
         currentPeer = await invoke("get_user", {userId});
         resultEl.textContent = "見つかりました";
 
-        // チャットのヘッダ０に相手の名前と状態を出す
+        // チャットのヘッダーに相手の名前と状態を出す
         document.querySelector("#bms_chat_user_name").textContent = currentPeer.display_name;
         document.querySelector("#bms_status_icon").style.color = currentPeer.online ? "limegreen" : "gray";
 
     } catch (e) {
-        currentPeer
+        currentPeer = null;
         resultEl.textContent = e;
     }
-    
-
 }
