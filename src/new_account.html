@@ -23,7 +23,7 @@
           <div id="display_name_box">
             <label for="displayName">表示名</label>
             <br>
-            <input type="text" id="displayName" name="displayName" required>
+            <input type="text" id="displayName" name="displayName" autofocus tabindex="1" required>
           </div>
 
           <br>
@@ -33,7 +33,7 @@
             <br>
             <input type="password" id="password" name="password" minlength="8" 
             autocomplete="new-password" placeholder="パスワードは8ケタ以上で設定してください" 
-             required>
+            tabindex="2" required>
           </div>
 
           <br>
@@ -43,12 +43,13 @@
             <br>
             <p class="small">このIDは以後変更できません</p>
             <p class="small">使用済みのユーザーIDは使用できません</p>
-            <input type="text" id="userId" name="userId" minlength="5" autocomplete="username" required>
+            <input type="text" id="userId" name="userId" minlength="5" autocomplete="username" 
+            tabindex="3" required>
           </div>
 
           <br>
 
-          <button type="button" id="registerBtn" class="lbutton">登録</button>
+          <button type="button" id="registerBtn" class="lbutton" tabindex="4">登録</button>
 
         </form> 
 

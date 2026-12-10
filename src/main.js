@@ -43,6 +43,8 @@ async function doLogin() {
 }
 
 async function doRegister() {
+  const registerBtn = document.querySelector("#registerBtn");
+  if (registerBtn.disabled) return; // 二重送信防止
   const msgEl = document.querySelector("#logged-msg");
   const msgEl2 = document.querySelector("#logged-msg-aft")
   const userId = document.querySelector("#userId").value;
@@ -76,6 +78,7 @@ document.addEventListener('DOMContentLoaded',() => {
   document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
   setupLoginKeys();
   document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
+  setupRegisterKeys();
 });
 
 
@@ -97,6 +100,35 @@ function setupLoginKeys() {
     e.preventDefault();
     doLogin();
   });
+}
+
+// 登録画面: 表示名でEnter→パスワードへ移動、パスワードでEnter→ユーザーIDへ移動、ユーザーIDでEnter→登録
+function setupRegisterKeys() {
+  const userIdEl = document.querySelector("#userId");
+  const displayNameEl = document.querySelector("#displayName");
+  const passwordEl = document.querySelector("#password");
+  if (!userIdEl || !displayNameEl || !passwordEl || !document.querySelector("#registerBtn")) return;
+
+  // 表示名でEnter → パスワードへ
+  displayNameEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    passwordEl.focus();
+  });
+
+  // パスワードでEnter →　ユーザーIDへ
+  passwordEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    userIdEl.focus();
+  });
+  
+  // ユーザーIDでEnter →　登録実行
+  userIdEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    doRegister();
+  }); 
 }
 
 async function setupSettings() {
