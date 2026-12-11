@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::{Arc, Mutex}};
 use argon2::{
     Argon2, password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng}
 };
-use axum::{Json, routing::{post, put}};
+use axum::{Json, routing::post};
 use serde::{Deserialize, Serialize};
 use jsonwebtoken::{encode, EncodingKey, Header};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -36,6 +36,7 @@ struct AppState {
 struct LoginRequest {
     user_id: String,
     password: String,
+    endpoint_id: String,
 }
 
 // ログイン成功時のレスポンス(JWT)
@@ -56,17 +57,12 @@ struct Claims {
 struct UserResponse {
     user_id: String,
     display_name: String,
-    endpoint_id: String,
+    endpoint_ids: Vec<String>,
     online: bool,
 }
 
 // 最後のheartbeatから60秒以内ならオンラインとみなす
 const ONLINE_TIMEOUT: Duration = Duration::from_secs(60);
-
-#[derive(Deserialize)]
-struct UpdateEndpointRequest {
-    endpoint_id: String,
-}
 
 // メイン
 #[tokio::main]
@@ -103,7 +99,6 @@ async fn main() {
         .route("/login", post(login))
         .route("/users/{user_id}", get(get_user))
         .route("/me/heartbeat", post(heartbeat))
-        .route("/me/endpoint_id", put(endpoint_responcse))
         .with_state(state);
 
     // 全てのネットワークインターフェースのポート8080で待ち受ける
@@ -138,18 +133,22 @@ async fn register (
     };
 
     let result = sqlx::query(
-        "INSERT INTO users (user_id, display_name, password_hash, endpoint_id) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO users (user_id, display_name, password_hash) VALUES ($1, $2, $3)",
     )
     .bind(&req.user_id)
     .bind(&req.display_name)
     .bind(&password_hash)
-    .bind(&req.endpoint_id)
     .execute(&state.pool)
     .await;
 
     match result {
+        Ok(_) => {}
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => return StatusCode::CONFLICT,
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR,
+    }
+
+    match upsert_device(&state.pool, &req.user_id,&req.endpoint_id).await {
         Ok(_) => StatusCode::CREATED,
-        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => StatusCode::CONFLICT,
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
     }
 }
@@ -181,6 +180,12 @@ async fn login(
         .is_err()
     {
         return Err(StatusCode::UNAUTHORIZED);
+    }
+
+    if !state.read_only {
+        upsert_device(&state.pool, &req.user_id, &req.endpoint_id)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     // JWTの中身を作る。有効期限は現在時刻から7日後(UNIX秒)
@@ -238,14 +243,23 @@ async fn get_user(
 ) -> Result<Json<UserResponse>, StatusCode> {
     verify_token(&headers, &state.jwt_secret)?;
 
-    let (display_name, endpoint_id) = sqlx::query_as::<_, (String, String)>(
-        "SELECT display_name, endpoint_id FROM users WHERE user_id = $1",
+    let display_name = sqlx::query_scalar::<_, String>(
+        "SELECT display_name FROM users WHERE user_id = $1",
     )
     .bind(&user_id)
     .fetch_optional(&state.pool)
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
     .ok_or(StatusCode::NOT_FOUND)?;
+
+    // 最近使った端末から順に全部取る
+    let endpoint_ids = sqlx::query_scalar::<_, String>(
+        "SELECT endpoint_id FROM devices WHERE user_id = $1 ORDER BY last_seen DESC",
+    )
+    .bind(&user_id)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let online = {
         let online = state.online.lock().unwrap();
@@ -258,38 +272,25 @@ async fn get_user(
     Ok(Json(UserResponse {
         user_id,
         display_name,
-        endpoint_id,
+        endpoint_ids,
         online,
     }))
 }
 
-async fn endpoint_responcse(
-
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<UpdateEndpointRequest>,
-) -> StatusCode {
-    // registerの先頭と同じ読み取り専用チェック
-    if state.read_only {
-        return StatusCode::FORBIDDEN;
-    }
-
-    // heartbeatの先頭と同じ、verify_tokenでuser_idを取り出すmatch
-    let user_id = match verify_token(&headers, &state.jwt_secret) {
-        Ok(id) => id,
-        Err(code) => return code,
-    };
-
-    let result = sqlx::query("UPDATE users SET endpoint_id = $1 WHERE user_id = $2")
-        // .bindを2つ（$1と$2の順）
-        .bind(&req.endpoint_id)
-        .bind(&user_id)
-        .execute(&state.pool)
-        .await;
-
-    match result {
-        Ok(r) if r.rows_affected() == 0 => StatusCode::NOT_FOUND,
-        Ok(_) => StatusCode::NO_CONTENT,
-        Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
-    }
+// 端末を登録する。既にある端末なら持ち主と最終接続日時を更新する
+async fn upsert_device(
+    pool: &PgPool,
+    user_id: &str,
+    endpoint_id: &str
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO devices (user_id, endpoint_id) VALUES ($1, $2)
+         ON CONFLICT (endpoint_id) DO UPDATE SET user_id = EXCLUDED.user_id, last_seen = now()",
+    )
+    .bind(user_id)
+    .bind(endpoint_id)
+    .execute(pool)
+    .await?;
+    
+    Ok(())
 }
