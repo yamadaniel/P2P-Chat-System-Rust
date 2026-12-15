@@ -46,7 +46,7 @@ async function doRegister() {
   const registerBtn = document.querySelector("#registerBtn");
   if (registerBtn.disabled) return; // 二重送信防止
   const msgEl = document.querySelector("#logged-msg");
-  const msgEl2 = document.querySelector("#logged-msg-aft")
+  const msgEl2 = document.querySelector("#logged-msg-aft");
   const userId = document.querySelector("#userId").value;
   const displayName = document.querySelector("#displayName").value;
   const password = document.querySelector("#password").value;
