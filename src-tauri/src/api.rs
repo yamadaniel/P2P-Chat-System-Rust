@@ -24,6 +24,7 @@ impl ApiState {
 struct LoginRequest {
     user_id: String,
     password: String,
+    endpoint_id: String,
 }
 
 #[derive(Deserialize)]
@@ -46,11 +47,13 @@ pub async fn login(
     state: tauri::State<'_, ApiState>,
     user_id: String,
     password: String,
+    p2p: tauri::State<'_, crate::p2p::P2p>,
 ) -> Result<(), String> {
+    let endpoint_id: String = p2p.endpoint.id().to_string();
     let res = state
         .client
         .post(format!("{MAIN_URL}/login"))
-        .json(&LoginRequest {user_id: user_id.clone(), password})
+        .json(&LoginRequest {user_id: user_id.clone(), password, endpoint_id})
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -83,7 +86,7 @@ pub async fn register (
     password: String,
     user_id: String,
 ) -> Result<(), String> {
-    let endpoint_id = p2p.endpoint.id().to_string();
+    let endpoint_id: String = p2p.endpoint.id().to_string();
 
     let res = state
         .client
@@ -114,7 +117,7 @@ pub async fn register (
 pub struct UserInfo {
     user_id: String,
     display_name: String,
-    endpoint_id: String,
+    endpoint_ids: Vec<String>,
     online: bool,
     
 }

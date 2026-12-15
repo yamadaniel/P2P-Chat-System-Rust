@@ -96,16 +96,24 @@ async function sendMessage() {
     if (!text) return;
 
     sending = true;
-    try {
-        // Rustのsend_messageを呼ぶ。相手からACKが帰るまで待つ
-        await invoke("send_message", {to: currentPeer.endpoint_id, text: text});
+    let sent = false;
+    for (const id of currentPeer.endpoint_ids) {
+        try {
+            // Rustのsend_messageを呼ぶ。相手からACKが帰るまで待つ
+            await invoke("send_message", {to: id, text: text});
+            sent = true;
+        } catch (e) {
+            // その端末はオフライン。次の端末へ
+        }
+    }
+
+    if(sent) {
         addMessage(text, true);
         textarea.value = "";
-    } catch (e) {
-        alert("送信失敗: " + e);
-    } finally {
-        sending = false;
+    } else {
+        alert("送信失敗: 相手の端末に届きませんでした");
     }
+    sending = false;
 }
 
 async function setupChat() {
@@ -128,7 +136,7 @@ async function setupChat() {
     await listen("chat-message", (event) => {
         addMessage(event.payload.text, false);
         // 送信者が検索した相手なら表示名、違えばIDの先頭8文字を出す
-        const name = (currentPeer && event.payload.from === currentPeer.endpoint_id)
+        const name = (currentPeer && currentPeer.endpoint_ids.includes(event.payload.from))
             ? currentPeer.display_name
             : event.payload.from.slice(0, 8);
         document.querySelector("#bms_chat_user_name").textContent = name;
