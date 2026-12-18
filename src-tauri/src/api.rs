@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 // use tauri::State;
 use std::sync::Mutex;
+use tauri::Manager;
 
 const MAIN_URL: &str ="https://main.winmirei.com";
 
@@ -66,8 +67,18 @@ pub async fn login(
     }
 
     let body = res.json::<LoginResponse>().await.map_err(|e| e.to_string())?;
-    *state.token.lock().unwrap() = Some(body.token);
+    let token = body.token;
+    *state.token.lock().unwrap() = Some(token.clone());
     *state.user_id.lock().unwrap() = Some(user_id);
+
+    // ログイン後すぐにオンラインにする→これがないとログインしてから最大30秒はオフライン状態になる
+    let _ = state
+        .client
+        .post(format!("{MAIN_URL}/me/heartbeat"))
+        .bearer_auth(&token)
+        .send()
+        .await;
+    
     Ok(())
 }
 
@@ -164,4 +175,26 @@ pub async fn get_user(
 pub fn logout(state: tauri::State<'_, ApiState>) {
     *state.token.lock().unwrap() = None;
     *state.user_id.lock().unwrap() = None;
+}
+
+// 30秒ごとにオンライン状態をサーバーへ知らせる。アプリ起動時に1回だけ起動する
+pub async fn heartbeat_loop(app: tauri::AppHandle) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
+    loop {
+        interval.tick().await;
+
+        let state = app.state::<ApiState>();
+
+        // ログインしていなければ送らない
+        let token = state.token.lock().unwrap().clone();
+        let Some(token) = token else { continue };
+
+        // 失敗しても次の30秒でまた送るので、結果は無視する
+        let _ = state
+            .client
+            .post(format!("{MAIN_URL}/me/heartbeat"))
+            .bearer_auth(&token)
+            .send()
+            .await;
+    }
 }

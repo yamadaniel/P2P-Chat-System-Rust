@@ -18,6 +18,7 @@ pub fn run() {
             let p2p = tauri::async_runtime::block_on(p2p::start(handle))?;
             app.manage(p2p);
             app.manage(api::ApiState::new());
+            tauri::async_runtime::spawn(api::heartbeat_loop(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
