@@ -7,7 +7,7 @@ const MAIN_URL: &str ="https://main.winmirei.com";
 const SUB_URL: &str ="https://sub.winmirei.com";
 
 // ファイルに保存するログイン情報
-[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Session {
     token: String,
     user_id: String,
@@ -24,11 +24,11 @@ impl ApiState {
     pub fn new(session_path: std::path::PathBuf) -> Self {
         // 保存済みのログイン情報を読む。ない・壊れている場合は未ログイン扱い
         let saved = std::fs::read_to_string(&session_path)
-            .Ok()
+            .ok()
             .and_then(|s| serde_json::from_str::<Session>(&s).ok());
 
         let (token, user_id) = match saved {
-            SOme(s) => (Some(s.token), SOme(s.user_id)),
+            Some(s) => (Some(s.token), Some(s.user_id)),
             None => (None, None),
         };
 
@@ -99,7 +99,7 @@ pub async fn login(
     // 次回起動時のために保存する。失敗しても今回のログインは続ける
     let session = Session { token: token.clone(), user_id: user_id.clone() };
     if let Ok(json) = serde_json::to_string(&session) {
-        let _ = std::fs::write(&stae.session.path, json);
+        let _ = std::fs::write(&state.session_path, json);
     }
     *state.token.lock().unwrap() = Some(token.clone());
     *state.user_id.lock().unwrap() = Some(user_id);

@@ -14,6 +14,7 @@ async function checkLogin() {
     const me = await invoke("get_user", { userId });
     nameEl.textContent = me.display_name;
   } catch (error) {
+    if (!(await invoke("current_user"))) return;
     nameEl.textContent = userId;
   }
   loginLink.replaceWith(nameEl);
