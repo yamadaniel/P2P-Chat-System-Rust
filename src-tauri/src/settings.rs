@@ -31,6 +31,7 @@ pub fn get_settings(state: tauri::State<'_, SettingsState>) -> Settings {
     state.current.lock().unwrap().clone()
 }
 // 画面から受け取った設定をファイルとメモリの両方に反映する
+#[tauri::command]
 pub fn save_settings(
     state: tauri::State<'_, SettingsState>,
     settings: Settings,
