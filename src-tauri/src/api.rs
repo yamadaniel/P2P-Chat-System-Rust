@@ -6,22 +6,48 @@ use tauri::Manager;
 const MAIN_URL: &str ="https://main.winmirei.com";
 const SUB_URL: &str ="https://sub.winmirei.com";
 
+// ファイルに保存するログイン情報
+[derive(Serialize, Deserialize)]
+struct Session {
+    token: String,
+    user_id: String,
+}
+
 pub struct ApiState {
     pub client: reqwest::Client,
     pub token: Mutex<Option<String>>,
     pub user_id: Mutex<Option<String>>,
+    session_path: std::path::PathBuf,
 }
 
 impl ApiState {
-    pub fn new() -> Self {
+    pub fn new(session_path: std::path::PathBuf) -> Self {
+        // 保存済みのログイン情報を読む。ない・壊れている場合は未ログイン扱い
+        let saved = std::fs::read_to_string(&session_path)
+            .Ok()
+            .and_then(|s| serde_json::from_str::<Session>(&s).ok());
+
+        let (token, user_id) = match saved {
+            SOme(s) => (Some(s.token), SOme(s.user_id)),
+            None => (None, None),
+        };
+
         Self {
             client: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(5))
                 .build()
                 .unwrap(),
-            token: Mutex::new(None),
-            user_id: Mutex::new(None),
+            token: Mutex::new(token),
+            user_id: Mutex::new(user_id),
+            session_path,
         }
+    }
+
+    // ログイン情報をメモリとファイルの両方から消す
+    fn clear_session(&self) {
+        *self.token.lock().unwrap() = None;
+        *self.user_id.lock().unwrap() = None;
+        let _ = std::fs::remove_file(&self.session_path);
     }
 }
 
@@ -70,6 +96,11 @@ pub async fn login(
 
     let body = res.json::<LoginResponse>().await.map_err(|e| e.to_string())?;
     let token = body.token;
+    // 次回起動時のために保存する。失敗しても今回のログインは続ける
+    let session = Session { token: token.clone(), user_id: user_id.clone() };
+    if let Ok(json) = serde_json::to_string(&session) {
+        let _ = std::fs::write(&stae.session.path, json);
+    }
     *state.token.lock().unwrap() = Some(token.clone());
     *state.user_id.lock().unwrap() = Some(user_id);
 
@@ -157,6 +188,7 @@ pub async fn get_user(
     }
 
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
+        state.clear_session();
         return Err("認証時間が過ぎました。再ログインしてください。".to_string());
     }
 
@@ -170,8 +202,7 @@ pub async fn get_user(
 
 #[tauri::command]
 pub fn logout(state: tauri::State<'_, ApiState>) {
-    *state.token.lock().unwrap() = None;
-    *state.user_id.lock().unwrap() = None;
+    state.clear_session();
 }
 
 // 30秒ごとにオンライン状態をサーバーへ知らせる。アプリ起動時に1回だけ起動する

@@ -17,7 +17,12 @@ pub fn run() {
             let handle = app.handle().clone();
             let p2p = tauri::async_runtime::block_on(p2p::start(handle))?;
             app.manage(p2p);
-            app.manage(api::ApiState::new());
+            let dir = app.path().data_dir()?join("lynq");
+            let file_name = match std::env::var("LYNQ_PROFILE") {
+                Ok(name) if !name.is_empty() => format!("session-{}.json", name),
+                _ => "session.json".to_string(),
+            };
+            app.manage(api::ApiState::new(dir.join(file_name)));
             tauri::async_runtime::spawn(api::heartbeat_loop(app.handle().clone()));
             Ok(())
         })
