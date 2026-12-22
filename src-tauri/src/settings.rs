@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use tauri::fs::Event::PathAllowed;
 use std::{path::PathBuf, sync::Mutex};
 
 // 設定の中身。項目を増やすときは個ｋに足す
@@ -28,6 +27,10 @@ impl SettingsState {
 
 // 今の設定を画面に渡す
 #[tauri::command]
+pub fn get_settings(state: tauri::State<'_, SettingsState>) -> Settings {
+    state.current.lock().unwrap().clone()
+}
+// 画面から受け取った設定をファイルとメモリの両方に反映する
 pub fn save_settings(
     state: tauri::State<'_, SettingsState>,
     settings: Settings,
