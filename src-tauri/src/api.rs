@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 const MAIN_URL: &str ="https://main.winmirei.com";
+const SUB_URL: &str ="https://sub.winmirei.com";
 
 pub struct ApiState {
     pub client: reqwest::Client,
@@ -51,13 +52,11 @@ pub async fn login(
     p2p: tauri::State<'_, crate::p2p::P2p>,
 ) -> Result<(), String> {
     let endpoint_id: String = p2p.endpoint.id().to_string();
-    let res = state
-        .client
-        .post(format!("{MAIN_URL}/login"))
-        .json(&LoginRequest {user_id: user_id.clone(), password, endpoint_id})
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+    let req = LoginRequest { user_id: user_id.clone(), password, endpoint_id };
+    let res = send_with_fallback(|base| {
+        state.client.post(format("{base}/login")).json(&req)
+    })
+    .await?;
 
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
         return  Err("IDかパスワードが異なります".to_string());
@@ -72,12 +71,10 @@ pub async fn login(
     *state.user_id.lock().unwrap() = Some(user_id);
 
     // ログイン後すぐにオンラインにする→これがないとログインしてから最大30秒はオフライン状態になる
-    let _ = state
-        .client
-        .post(format!("{MAIN_URL}/me/heartbeat"))
-        .bearer_auth(&token)
-        .send()
-        .await;
+    let _ = send_with_fallback(|base| {
+        state.client.post(format("{base}/me/heartbeat")).bearer_auth(&token)
+    })
+    .await;
     
     Ok(())
 }
@@ -146,13 +143,10 @@ pub async fn get_user(
         .clone()
         .ok_or("ログインしていません".to_string())?;
 
-    let res = state
-        .client
-        .get(format!("{MAIN_URL}/users/{user_id}"))
-        .bearer_auth(&token)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+    let res = send_with_fallback(|base| {
+        state.client.get(format!("{base}/users/{user_id}")).bearer_auth(&token)
+    })
+    .await?;
 
 
     if res.status() == reqwest::StatusCode::NOT_FOUND {
@@ -190,11 +184,24 @@ pub async fn heartbeat_loop(app: tauri::AppHandle) {
         let Some(token) = token else { continue };
 
         // 失敗しても次の30秒でまた送るので、結果は無視する
-        let _ = state
-            .client
-            .post(format!("{MAIN_URL}/me/heartbeat"))
-            .bearer_auth(&token)
-            .send()
-            .await;
+        let _ = send_with_fallback(|base| {
+            state.client.post(format!("{base}/me/heartbeat")).bearer_auth(&token)
+        })
+        .await;
     }
+}
+
+// mainに送り、届かない・5xxならsubに送りなおす
+async fn send_with_fallback<F>(build: F) -> Result<reqwest::Response String> 
+where 
+    F: Fn(&str) -> reqwest::RequestBuilder,
+{
+
+    if let Ok(res) = build(MAIN_URL).send().await {
+        if !res.status().is_server_error() {
+            return Ok(res);
+        }
+    }
+    build(SUB_URL).send().await.map_err(|e| e.to_string())
+
 }
