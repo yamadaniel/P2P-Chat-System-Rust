@@ -15,7 +15,10 @@ pub struct ApiState {
 impl ApiState {
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::new(),
+            client: reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(5))
+                .build()
+                .unwrap(),
             token: Mutex::new(None),
             user_id: Mutex::new(None),
         }
@@ -54,7 +57,7 @@ pub async fn login(
     let endpoint_id: String = p2p.endpoint.id().to_string();
     let req = LoginRequest { user_id: user_id.clone(), password, endpoint_id };
     let res = send_with_fallback(|base| {
-        state.client.post(format("{base}/login")).json(&req)
+        state.client.post(format!("{base}/login")).json(&req)
     })
     .await?;
 
@@ -72,7 +75,7 @@ pub async fn login(
 
     // ログイン後すぐにオンラインにする→これがないとログインしてから最大30秒はオフライン状態になる
     let _ = send_with_fallback(|base| {
-        state.client.post(format("{base}/me/heartbeat")).bearer_auth(&token)
+        state.client.post(format!("{base}/me/heartbeat")).bearer_auth(&token)
     })
     .await;
     
@@ -192,7 +195,7 @@ pub async fn heartbeat_loop(app: tauri::AppHandle) {
 }
 
 // mainに送り、届かない・5xxならsubに送りなおす
-async fn send_with_fallback<F>(build: F) -> Result<reqwest::Response String> 
+async fn send_with_fallback<F>(build: F) -> Result<reqwest::Response, String> 
 where 
     F: Fn(&str) -> reqwest::RequestBuilder,
 {
