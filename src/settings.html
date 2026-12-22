@@ -32,14 +32,15 @@
             </label>
         </p>
 
-        <p>タスクトレイに常駐
+        <p>バッググランドに常駐
             <label class="toggle-switch">
-                <input type="checkbox">
+                <input type="checkbox" id="residentToggle">
                 <span class="slider round"></span>
             </label>
         </p>
 
-        <button type="button">適用する</button>
+        <button type="button" id="applyBtn">適用する</button>
+        <span id="settings-msg"></span>
 
         <h2>アカウント設定</h2>
         <p>ユーザーID: <span id="settingsUserId">未ログイン</span></p>

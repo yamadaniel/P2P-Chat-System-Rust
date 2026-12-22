@@ -76,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener('DOMContentLoaded',() => {
   checkLogin();
   setupSettings();
+  setupAppSettings();
   document.querySelector("#loginBtn")?.addEventListener("click", doLogin);
   setupLoginKeys();
   document.querySelector("#registerBtn")?.addEventListener("click", doRegister);
@@ -146,6 +147,25 @@ async function setupSettings() {
 
   idEl.textContent = userId;
   logoutBtn.addEventListener("click", doLogout);
+}
+
+// アプリ設定: 保存済みの値を表示し、「適用する」で保存する
+async function setupAppSettings() {
+  const residentEl = document.querySelector("#residentToggle");
+  if (!residentEl) return;
+
+  const settings = await invoke("get_settings");
+  residentEl.checked = settings.resident;
+
+  document.querySelector("#applyBtn").addEventListener("click", async () => {
+    const msgEl = document.querySelector
+    try {
+      await invoke("save_settings", { resident: residentEl.checked });
+      msgEl.textContent = "設定を保存しました";
+    } catch (error) {
+      msgEl.textContent = error;
+    }
+  });
 }
 
 async function doLogout() {

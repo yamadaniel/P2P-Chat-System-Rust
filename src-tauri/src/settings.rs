@@ -1,0 +1,39 @@
+use serde::{Deserialize, Serialize};
+use tauri::fs::Event::PathAllowed;
+use std::{path::PathBuf, sync::Mutex};
+
+// 設定の中身。項目を増やすときは個ｋに足す
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub resident: bool,
+}
+
+pub struct SettingsState {
+    pub current: Mutex<Settings>,
+    path: PathBuf,
+}
+
+impl SettingsState {
+    pub fn new(path: PathBuf) -> Self {
+        //　保存済みの設定を読む。なければ初期値（常駐しない）
+        let current = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
+            .unwrap_or_default();
+
+        Self { current: Mutex::new(current), path }
+    }
+}
+
+// 今の設定を画面に渡す
+#[tauri::command]
+pub fn save_settings(
+    state: tauri::State<'_, SettingsState>,
+    settings: Settings,
+) -> Result<(), String> {
+    let json = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
+    std::fs::write(&state.path, json).map_err(|e| e.to_string())?;
+    *state.current.lock().unwrap() = settings;
+    Ok(())
+}

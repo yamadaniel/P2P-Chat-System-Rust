@@ -1,5 +1,6 @@
 mod p2p;
 mod api;
+mod settings;
 
 use tauri::{
     Manager, WindowEvent, menu::{Menu, MenuItem}, tray::TrayIconBuilder,
@@ -25,6 +26,7 @@ pub fn run() {
                 _ => "session.json".to_string(),
             };
             app.manage(api::ApiState::new(dir.join(file_name)));
+            app.manage(settings::SettingsState::new(dir.join("settings.json")));
             tauri::async_runtime::spawn(api::heartbeat_loop(app.handle().clone()));
             // トレイアイコンと右クリックメニュー
             let show = MenuItem::with_id(app, "show", "開く", true, None::<&str>)?;
@@ -47,9 +49,18 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, ..} = event {
-                api.prevent_close();
-                let _ = window.hide();
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                // 【常駐】がオンのときだけ、終了せずに隠す
+                let resident = window
+                    .state::<settings::SettingsState>()
+                    .current
+                    .lock()
+                    .unwrap()
+                    .resident;
+                if resident {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -60,10 +71,22 @@ pub fn run() {
             api::login,
             api::register,
             api::get_user,
-            api::logout
+            api::logout,
+            settings::get_settings,
+            settings::save_settings,
 
         ])
 
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, _event| {
+            // Mac: Dockのアイコンを押したらウィンドウを戻す
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                if let Some(window) = _app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+        });
 }
