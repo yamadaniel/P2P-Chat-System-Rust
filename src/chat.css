@@ -165,3 +165,7 @@ body > p {
 header img {
     height: 32px;
 }
+
+.bms_message_text {
+    white-space: pre-wrap;
+}

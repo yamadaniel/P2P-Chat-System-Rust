@@ -117,16 +117,14 @@ async function sendMessage() {
 }
 
 async function setupChat() {
-    // 自分のIDを表示
-    const myId = await invoke("my_id");
-    document.querySelector("#my_id").value = myId;
+
 
     // 送信ボタン
     document.querySelector("#bms_send_btn").addEventListener("click", sendMessage);
 
     // Enterで送信、Shift+Enterで改行（日本語変換中のEnterは無視）
     document.querySelector("#bms_send_message").addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
             e.preventDefault();
             sendMessage();
         }
@@ -144,6 +142,14 @@ async function setupChat() {
 
     // 検索ボタン
     document.querySelector("#searchBtn").addEventListener("click", doSearch);
+
+    // 検索欄でEnter→検索（日本語変換中のEnterは無視）
+    document.querySelector("#searchId").addEventListener("keydown" , (e) => {
+        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault();
+            doSearch();
+        }
+    });
 }
 
 async function doSearch() {
@@ -152,6 +158,13 @@ async function doSearch() {
     if (!userId) return;
 
     try {
+
+        // 自分自身は検索対象にしない
+        const myUserId = await invoke("current_user");
+        if(userId === myUserId) {
+            throw "自分自身とはチャットできません";
+        }
+
         currentPeer = await invoke("get_user", {userId});
         resultEl.textContent = "見つかりました";
 
@@ -162,5 +175,9 @@ async function doSearch() {
     } catch (e) {
         currentPeer = null;
         resultEl.textContent = e;
+
+        // 前に検索した相手の表示を消す
+        document.querySelector("#bms_chat_user_name").textContent = "ユーザー";
+        document.querySelector("#bms_status_icon").style.color = "";
     }
 }

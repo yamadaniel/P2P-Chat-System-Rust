@@ -1,7 +1,9 @@
 mod p2p;
 mod api;
 
-use tauri::Manager;
+use tauri::{
+    Manager, WindowEvent, menu::{Menu, MenuItem}, tray::TrayIconBuilder,
+};
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -24,7 +26,31 @@ pub fn run() {
             };
             app.manage(api::ApiState::new(dir.join(file_name)));
             tauri::async_runtime::spawn(api::heartbeat_loop(app.handle().clone()));
+            // トレイアイコンと右クリックメニュー
+            let show = MenuItem::with_id(app, "show", "開く", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "終了", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &quit])?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, ..} = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             greet,
