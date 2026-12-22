@@ -1,9 +1,19 @@
+body {
+    height: 100vh;
+    margin: 0;
+    padding: 8px;
+    font-family: system-ui, sans-serif;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
 #your_container{
     /* 高さや幅など、好きな様に設定
     bms_messages_containerの方で、縦横いっぱいに広がってくれるので、
     ここで充てた高さと横幅がそのままスタイルになる仕組み */
 
-    height:1000px;/*ここはご自由に*/
+    flex: 1;
+    min-height: 0;
     width: 100%;/*ここはご自由に*/
 }
 /* チャットの外側部分① */
@@ -42,6 +52,7 @@
 
 /* タイムライン部分③ */
 #bms_messages {
+    padding-bottom: 8px;
     overflow: auto;/* スクロールを効かせつつ、メッセージがタイムラインの外に出ないようにする */
     height:100%;/*テキストエリアが下に張り付く様にする*/
     border-right: 1px solid #ddd;
@@ -61,7 +72,7 @@
          *追加
          */
         .bms_message_box{
-            margin-top: 20px;/*上下の吹き出しがひっつかない様に隙間を入れる*/
+            margin-top: 8px;/*上下の吹き出しがひっつかない様に隙間を入れる*/
             max-width: 100%;/*文字が長くなった時に吹き出しがタイムラインからはみ出さない様にする*/
             font-size: 16px;
         }
@@ -69,7 +80,7 @@
             *追加
             */
             .bms_message_content{
-                padding: 20px;/*文字や画像（コンテンツ）の外側に隙間を入れる*/
+                padding: 8px 14px;/*文字や画像（コンテンツ）の外側に隙間を入れる*/
             }
 
     /* メッセージ１（左側） */
@@ -84,7 +95,7 @@
             color: #333;/*テキストを黒にする*/
             background: #fff;
             border: 2px solid #13178E;
-            border-radius: 30px 30px 30px 0px;/*左下だけ尖らせて吹き出し感を出す*/
+            border-radius: 16px 16px 16px 0px;/*左下だけ尖らせて吹き出し感を出す*/
             margin-right: 50px;/*左側の発言だとわかる様に、吹き出し右側に隙間を入れる*/
         }
 
@@ -100,7 +111,7 @@
             color: #fff;/*テキストを白にする*/
             background: #13178E;
             border: 2px solid #13178E;
-            border-radius: 30px 30px 0px 30px;/*右下だけ尖らせて吹き出し感を出す*/
+            border-radius: 16px 16px 0px 16px;/*右下だけ尖らせて吹き出し感を出す*/
             margin-left: 50px;/*右側の発言だとわかる様に、吹き出し左側に隙間を入れる*/
         }
 
@@ -138,13 +149,19 @@
         float: right;/*bms_sendに対して右寄せ*/
         color: #fff;
         font-weight: bold;
-        background: #bcbcbc;
+        background: #13178E;
         text-align: center;/*文字をボタン中央に表示*/
         border: 1px solid #bbb;
         border-radius: 4px;/*角丸*/
         box-sizing: border-box;/*paddingとborderの要素の高さと幅の影響をなくす（要素に高さと幅を含める）*/
     }
     #bms_send_btn:hover {
-        background: #13178E; /*マウスポインタを当てた時にアクティブな色になる*/
+        background: #2a2fc0; /*マウスポインタを当てた時にアクティブな色になる*/
         cursor: pointer;/*マウスポインタを当てた時に、カーソルが指の形になる*/
     }
+body > p {
+    margin: 4px 0;
+}
+header img {
+    height: 32px;
+}
