@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", function() {//htmlの描画が終�
 
         // テキストボックス、送信ボタン④
         p('<div id="bms_send">');
-            p('<textarea id="bms_send_message"></textarea>');
+            p('<textarea id="bms_send_message" maxlength="5000"></textarea>');
             p('<div id="bms_send_btn">送信</div>');
         p('</div>');
 
@@ -167,6 +167,14 @@ async function setupChat() {
 
     // 送信ボタン
     document.querySelector("#bms_send_btn").addEventListener("click", sendMessage);
+
+    // 文字数の上限に達したら知らせる
+    document.querySelector("#bms_send_message").addEventListener("input", (e) => {
+        if (e.target.value.length >= e.target.maxLength) {
+            document.querySelector('#search-result').textContent =
+                '入力できるのは${e.target.maxLength}文字までです';
+        }
+    })
 
     // Enterで送信、Shift+Enterで改行（日本語変換中のEnterは無視）
     document.querySelector("#bms_send_message").addEventListener("keydown", (e) => {

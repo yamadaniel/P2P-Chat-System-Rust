@@ -156,6 +156,7 @@ async function setupAppSettings() {
 
   const settings = await invoke("get_settings");
   residentEl.checked = settings.resident;
+  document.querySelctor("#appVersion").textContent = await window.__TAURI__.app.getVersion();
 
   document.querySelector("#applyBtn").addEventListener("click", async () => {
     const msgEl = document.querySelector("#settings-msg");
