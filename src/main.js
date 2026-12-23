@@ -160,7 +160,7 @@ async function setupAppSettings() {
   document.querySelector("#applyBtn").addEventListener("click", async () => {
     const msgEl = document.querySelector("#settings-msg");
     try {
-      await invoke("save_settings", { setting: {resident: residentEl.checked}});
+      await invoke("save_settings", { settings: {resident: residentEl.checked } });
       msgEl.textContent = "設定を保存しました";
     } catch (error) {
       msgEl.textContent = error;

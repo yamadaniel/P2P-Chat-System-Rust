@@ -61,3 +61,17 @@ input[type="email"] { width: 20em; }
 input[type="text"] { width: 20em; }
 input[type="password"] { width: 20em; }
 input[type="date"] { width: 20em; }
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 20px;
+    font-weight: 700;
+}
+.brand img {
+    width: 32px;
+    height: 32px;
+}
