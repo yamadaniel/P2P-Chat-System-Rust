@@ -6,12 +6,6 @@ use tauri::{
     Manager, WindowEvent, menu::{Menu, MenuItem}, tray::TrayIconBuilder,
 };
 
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -64,7 +58,6 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            greet,
             api::current_user,
             p2p::my_id,
             p2p::send_message,
