@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Mutex};
 
-// 設定の中身。項目を増やすときは個ｋに足す
+// 設定の中身。項目を増やすときはここに足す
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
