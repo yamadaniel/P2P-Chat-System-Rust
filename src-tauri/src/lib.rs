@@ -7,12 +7,36 @@ use tauri::{
     Manager, WindowEvent, menu::{Menu, MenuItem}, tray::TrayIconBuilder,
 };
 
+// 新しい版があれば入れ替えて再起動する
+async fn update(app: tauri::AppHandle) -> tauri_plugin_updater::Result<()> {
+    use tauri_plugin_updater::UpdaterExt;
+
+    if let Some(update) = app.updater()?.check().await? {
+        update.download_and_install(|_, _| {}, || {}).await?;
+        app.restart()
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
+
+            // 配布版だけ、起動時に更新を確認する（開発中は確認しない
+            if !cfg!(debug_assertions) {
+                let updater = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = update(updater).await {
+                        eprintln!("更新の確認に失敗: {e}");
+                    }
+                });
+            }
+
+
             let p2p = tauri::async_runtime::block_on(p2p::start(handle))?;
             app.manage(p2p);
             let dir = app.path().data_dir()?.join("lynq");

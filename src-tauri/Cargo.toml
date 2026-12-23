@@ -1,6 +1,6 @@
 [package]
 name = "lynq"
-version = "0.3.0"
+version = "0.4.0"
 description = "P2P chat app built with Rust, Tauri and iroh"
 authors = ["yama3394 (yamadaniel)"]
 edition = "2021"
@@ -27,6 +27,7 @@ tokio = { version = "1.53.2", features = ["full"] }
 anyhow = "1.0.104"
 reqwest = { version = "0.13.5", features = ["json"] }
 sqlx = { version = "0.9", features = ["sqlite", "runtime-tokio", "macros", "migrate"] }
+tauri-plugin-updater = "2.14.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
