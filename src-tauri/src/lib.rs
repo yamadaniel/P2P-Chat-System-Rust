@@ -1,7 +1,7 @@
 mod p2p;
 mod api;
 mod settings;
-mod hirstory;
+mod history;
 
 use tauri::{
     Manager, WindowEvent, menu::{Menu, MenuItem}, tray::TrayIconBuilder,

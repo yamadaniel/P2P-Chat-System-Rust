@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter, State};
 use tauri::Manager;
 use iroh::SecretKey;
 
-use create::history::History;
+use crate::history::History;
 
 // LynQ専用のプロトコル名（送信側と受信側で一致させる）
 pub const ALPN: &[u8] = b"lynq/chat/0";
@@ -67,7 +67,7 @@ pub async fn start(app: AppHandle) -> anyhow::Result<P2p> {
         Ok(name) if !name.is_empty() => format!("history-{}.db", name),
         _ => "history.db".to_string(),
     };
-    let history = History::open(&dir.join(history_name)).awiat?;
+    let history = History::open(&dir.join(history_name)).await?;
     app.manage(history.clone());
 
     let endpoint = Endpoint::builder(presets::N0)
