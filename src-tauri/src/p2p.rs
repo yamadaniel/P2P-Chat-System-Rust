@@ -10,6 +10,8 @@ use tauri::{AppHandle, Emitter, State};
 use tauri::Manager;
 use iroh::SecretKey;
 
+use create::history::History;
+
 // LynQ専用のプロトコル名（送信側と受信側で一致させる）
 pub const ALPN: &[u8] = b"lynq/chat/0";
 
@@ -60,6 +62,14 @@ pub async fn start(app: AppHandle) -> anyhow::Result<P2p> {
     #[cfg(debug_assertions)]
     println!("鍵の保存先: {}", key_path.display());
 
+    // 履歴DBを開く。鍵と同じくLYNQ_PROFILEごとに分ける
+    let history_name = match std::env::var("LYNQ_PROFILE") {
+        Ok(name) if !name.is_empty() => format!("history-{}.db", name),
+        _ => "history.db".to_string(),
+    };
+    let history = History::open(&dir.join(history_name)).awiat?;
+    app.manage(history.clone());
+
     let endpoint = Endpoint::builder(presets::N0)
         .secret_key(secret_key)
         .bind()
@@ -67,7 +77,7 @@ pub async fn start(app: AppHandle) -> anyhow::Result<P2p> {
 
     // Routerに渡すと所有権が移るので、Coneを渡して手元にも残す
     let router = Router::builder(endpoint.clone())
-        .accept(ALPN, ChatHandler { app})
+        .accept(ALPN, ChatHandler { app, history })
         .spawn();
 
     Ok(P2p { endpoint, router})
@@ -86,7 +96,8 @@ struct RecivedMessage {
 // Echo代わりのRouter。画面に知らせるためにAppHandleを持つ
 #[derive(Debug, Clone)]
 struct ChatHandler {
-    app: AppHandle
+    app: AppHandle,
+    history: History,
 }
 
 impl ProtocolHandler for ChatHandler {
@@ -102,6 +113,12 @@ impl ProtocolHandler for ChatHandler {
             .await
             .map_err(AcceptError::from_err)?;
         let text = String::from_utf8_lossy(&bytes).to_string();
+
+        // 先に保存する。失敗したらACKを返さず、送信者には失敗と伝わる
+        self.history
+            .save(&from.to_string(), &text, false)
+            .await
+            .map_err(AcceptError::from_err)?;
 
         // 画面(JS)に"chat-message"イベントで知らせる
         let _ = self.app.emit(
