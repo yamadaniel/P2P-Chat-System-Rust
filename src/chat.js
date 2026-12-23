@@ -98,6 +98,13 @@ function addMessage(text, isMine) {
     }
 }
 
+// 時刻を表示用の文字にする。今日なら「14:11」、別の日なら「12/13 14:11」
+function formatTime(date) {
+    const time = date.toLocaleTimeString("ja-JP", {hour: "2-digit", minute: "2-digit" });
+    if (date.toDateString() === new Date().toDateString()) return time;
+    return '${date.getMonth() + 1}/${date.getDate()} ${time}';
+}
+
 // 送信ボタン or Enterで呼ばれる
 async function sendMessage() {
     if (sending) return;
@@ -114,6 +121,7 @@ async function sendMessage() {
     sending = true;
 
     // 先に吹き出しを出し、届くまでは「送信中...」と表示する
+    const sentAt = new Date();
     const message = addMessage(text, true);
     setStatus(message, "送信中...");
     textarea.value = "";
@@ -138,8 +146,7 @@ async function sendMessage() {
     }
 
     if(sentTo) {
-        addMessage(text, true);
-        textarea.value = "";
+        setStatus(message, formatTime(sentAt));
         try {
             await invoke("save_sent", {peerId: sentTo, text: text});
         } catch (e) {
@@ -170,7 +177,8 @@ async function setupChat() {
 
     // Rustから "chat-message" イベントが来たら左側に表示
     await listen("chat-message", (event) => {
-        addMessage(event.payload.text, false);
+        const message = addMessage(event.payload.text, false);
+        setStatus(message, formatTime(new Date()));
         // 送信者が検索した相手なら表示名、違えばIDの先頭8文字を出す
         const name = (currentPeer && currentPeer.endpoint_ids.includes(event.payload.from))
             ? currentPeer.display_name

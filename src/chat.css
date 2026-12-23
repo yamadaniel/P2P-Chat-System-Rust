@@ -175,3 +175,7 @@ header img {
     color: #666;
     text-align: right;
 }
+
+.bms_left .bms_message_status {
+    text-align: left;
+}
