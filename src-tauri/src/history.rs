@@ -29,6 +29,22 @@ impl History {
         Ok(())
         
     }
+
+    // 指定した端末との会話を、古い順に最大200件読む
+    pub async fn load(&self, peer_ids: &[String]) -> anyhow::Result<Vec<HistoryItem>> {
+        let ids = serde_json::to_string(peer_ids)?;
+        let items = sqlx::query_as::<_, HistoryItem>(
+            "SELECT text, is_mine, created_at FROM (
+                SELECT * FROM messages
+                WHERE peer_id IN (SELECT value FROM json_each($1))
+                ORDER BY id DESC LIMIT 200
+            ) ORDER BY id",
+        )
+        .bind(ids)
+        fetch_all(&self.pool)
+        .await?;
+    Ok(items)
+    }
 }
 
 // 送信に成功したメッセージを保存する
@@ -42,4 +58,21 @@ pub async fn save_sent(
         .save(&peer_id, &text, true)
         .await
         .map_err(|e| e.to_string())
+}
+
+// 画面に渡す履歴1件分
+#[derive(Serialize, sqlx::FromRow)]
+pub struct HistoryItem {
+    text: String,
+    is_mine: bool,
+    created_at: i64,
+}
+
+// 相手の全端末との履歴を画面に渡す
+#[tauri::command]
+pub async fn load_history(
+    history: tauri::State<'_, History>,
+    peer_ids: Vec<String>,
+) -> Result<Vec<HistoryItem>, String> {
+    history.load(&peer_ids).await.map_err(|e| e.to_string())
 }

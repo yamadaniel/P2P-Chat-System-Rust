@@ -69,6 +69,7 @@ pub fn run() {
             settings::get_settings,
             settings::save_settings,
             history::save_sent,
+            history::load_history,
 
         ])
 

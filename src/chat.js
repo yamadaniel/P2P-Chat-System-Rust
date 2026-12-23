@@ -219,6 +219,9 @@ async function doSearch() {
         document.querySelector("#bms_chat_user_name").textContent = currentPeer.display_name;
         document.querySelector("#bms_status_icon").style.color = currentPeer.online ? "limegreen" : "gray";
 
+	// 過去の会話を並べる
+	await loadHistory();
+
     } catch (e) {
         currentPeer = null;
         resultEl.textContent = e;
@@ -227,4 +230,16 @@ async function doSearch() {
         document.querySelector("#bms_chat_user_name").textContent = "ユーザー";
         document.querySelector("#bms_status_icon").style.color = "";
     }
+}
+
+// 今の相手との履歴を読み込み、画面を作り直す
+async function loadHistory() {
+	document.querySelector("#bms_messages").innerHTML = "";
+
+	const items = await invoke("load_history", {peerIds: currentPeer.endpoint_ids});
+	for (const item of itesm) {
+		const message = addMessage(item.text, item.is_mine);
+		// created_atは秒、Dateはミリ秒なので1000倍する
+		setStatus(message, formatTime(new Date(item.created_at * 1000)));
+	}
 }
