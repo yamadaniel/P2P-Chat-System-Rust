@@ -80,6 +80,22 @@ function addMessage(text, isMine) {
 
     // 一番下までスクロール
     messages.scrollTop = messages.scrollHeight;
+
+    return message;
+
+    // 吹き出しの下に状態を出す（空文字なら消す）
+    function setStatus(message, status) {
+        let el = message.querySelector(".bms_message_status");
+        if (!el) {
+            el = document.createElement("div");
+            el.className = "bms_message_status";
+            message.appendChild(el);
+        }
+        el.textcontent = status;
+
+        const messages = document.querySelector("#bms_messages");
+        messages.scrollTop = messages.scrollHeight;
+    }
 }
 
 // 送信ボタン or Enterで呼ばれる
@@ -96,24 +112,46 @@ async function sendMessage() {
     if (!text) return;
 
     sending = true;
-    let sent = false;
-    for (const id of currentPeer.endpoint_ids) {
+
+    // 先に吹き出しを出し、届くまでは「送信中...」と表示する
+    const message = addMessage(text, true);
+    setStatus(message, "送信中...");
+    textarea.value = "";
+
+    // 全端末へ同時に送る。1台でも届けば、残りを待たずに先へ進む
+    const sends = currentPeer.endpoint_ids.map(async (id) => {
         try {
             // Rustのsend_messageを呼ぶ。相手からACKが帰るまで待つ
             await invoke("send_message", {to: id, text: text});
-            sent = true;
+            return id;
         } catch (e) {
-            // その端末はオフライン。次の端末へ
+            throw e;
         }
+    });
+    
+    let sentTo = null; //最初に届いた端末のID
+    try {
+        sentTo = await Promise.any(sends);
+    } catch (e) {
+        // 全端末で失敗した
+        console.error("全端末で送信失敗 :", id, e);
     }
 
-    if(sent) {
+    if(sentTo) {
         addMessage(text, true);
         textarea.value = "";
+        try {
+            await invoke("save_sent", {peerId: sentTo, text: text});
+        } catch (e) {
+            console.error("履歴の保存に失敗: ", e);
+        }
     } else {
         alert("送信失敗: 相手の端末に届きませんでした");
+        // 送り返せるように、入力欄が空なら本文を戻す
+        if (!textarea.value) textarea.value = text;
     }
     sending = false;
+
 }
 
 async function setupChat() {

@@ -169,3 +169,9 @@ header img {
 .bms_message_text {
     white-space: pre-wrap;
 }
+
+.bms_message_status {
+    font-size: 12px;
+    color: #666;
+    text-align: right;
+}
