@@ -178,13 +178,13 @@ async function setupChat() {
 
     // Rustから "chat-message" イベントが来たら左側に表示
     await listen("chat-message", (event) => {
+        // 今の相手以外のものからは、会話に混ぜずに知らせるだけにする（履歴には保存済み）
+        if (!currentPeer || !currentPeer.endpoint_ids.includes(event.payload.from)) {
+            document.querySelector("#search-result").textContent = "ほかの相手からメッセージが届きました";
+            return;
+        }
         const message = addMessage(event.payload.text, false);
         setStatus(message, formatTime(new Date()));
-        // 送信者が検索した相手なら表示名、違えばIDの先頭8文字を出す
-        const name = (currentPeer && currentPeer.endpoint_ids.includes(event.payload.from))
-            ? currentPeer.display_name
-            : event.payload.from.slice(0, 8);
-        document.querySelector("#bms_chat_user_name").textContent = name;
     })
 
     // 検索ボタン
