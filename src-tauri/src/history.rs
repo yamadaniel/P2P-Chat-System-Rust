@@ -1,5 +1,6 @@
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool};
 use std::path::Path;
+use serde::Serialize;
 
 // 会話の履歴。端末の中だけに保存する
 #[derive(Debug, Clone)]
@@ -41,7 +42,7 @@ impl History {
             ) ORDER BY id",
         )
         .bind(ids)
-        fetch_all(&self.pool)
+        .fetch_all(&self.pool)
         .await?;
     Ok(items)
     }

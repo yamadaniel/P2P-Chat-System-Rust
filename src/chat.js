@@ -237,7 +237,7 @@ async function loadHistory() {
 	document.querySelector("#bms_messages").innerHTML = "";
 
 	const items = await invoke("load_history", {peerIds: currentPeer.endpoint_ids});
-	for (const item of itesm) {
+	for (const item of items) {
 		const message = addMessage(item.text, item.is_mine);
 		// created_atは秒、Dateはミリ秒なので1000倍する
 		setStatus(message, formatTime(new Date(item.created_at * 1000)));
