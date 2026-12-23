@@ -82,27 +82,28 @@ function addMessage(text, isMine) {
     messages.scrollTop = messages.scrollHeight;
 
     return message;
+}
 
-    // 吹き出しの下に状態を出す（空文字なら消す）
-    function setStatus(message, status) {
-        let el = message.querySelector(".bms_message_status");
-        if (!el) {
-            el = document.createElement("div");
-            el.className = "bms_message_status";
-            message.appendChild(el);
-        }
-        el.textcontent = status;
-
-        const messages = document.querySelector("#bms_messages");
-        messages.scrollTop = messages.scrollHeight;
+// 吹き出しの下に状態を出す（空文字なら消す）
+function setStatus(message, status) {
+    let el = message.querySelector(".bms_message_status");
+    if (!el) {
+        el = document.createElement("div");
+        el.className = "bms_message_status";
+        message.appendChild(el);
     }
+    el.textContent = status;
+
+    const messages = document.querySelector("#bms_messages");
+    messages.scrollTop = messages.scrollHeight;
+    
 }
 
 // 時刻を表示用の文字にする。今日なら「14:11」、別の日なら「12/13 14:11」
 function formatTime(date) {
     const time = date.toLocaleTimeString("ja-JP", {hour: "2-digit", minute: "2-digit" });
     if (date.toDateString() === new Date().toDateString()) return time;
-    return '${date.getMonth() + 1}/${date.getDate()} ${time}';
+    return`${date.getMonth() + 1}/${date.getDate()} ${time}`;
 }
 
 // 送信ボタン or Enterで呼ばれる
@@ -133,6 +134,7 @@ async function sendMessage() {
             await invoke("send_message", {to: id, text: text});
             return id;
         } catch (e) {
+            console.error("送信失敗: ", id, e);
             throw e;
         }
     });
@@ -142,7 +144,6 @@ async function sendMessage() {
         sentTo = await Promise.any(sends);
     } catch (e) {
         // 全端末で失敗した
-        console.error("全端末で送信失敗 :", id, e);
     }
 
     if(sentTo) {
@@ -153,7 +154,7 @@ async function sendMessage() {
             console.error("履歴の保存に失敗: ", e);
         }
     } else {
-        alert("送信失敗: 相手の端末に届きませんでした");
+        setStatus(message, "送信失敗: 相手の端末に届きませんでした");
         // 送り返せるように、入力欄が空なら本文を戻す
         if (!textarea.value) textarea.value = text;
     }
