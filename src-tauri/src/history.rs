@@ -1,8 +1,6 @@
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool};
 use std::path::Path;
 
-use crate::history;
-
 // 会話の履歴。端末の中だけに保存する
 #[derive(Debug, Clone)]
 pub struct History {
