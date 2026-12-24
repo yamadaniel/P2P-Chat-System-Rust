@@ -16,6 +16,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: JavaScriptの文法を確認
+        shell: bash
+        run: |
+          node --input-type=module --check < src/main.js
+          node --check src/chat.js
+      - name: タグと番号が同じか確認
+        shell: bash
+        run: |
+          version=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d '"' -f2)
+          echo "タグ: $GITHUB_REF_NAME / Cargo.toml: v$version"
+          test "$GITHUB_REF_NAME" = "v$version"
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
       - uses: tauri-apps/tauri-action@v1
