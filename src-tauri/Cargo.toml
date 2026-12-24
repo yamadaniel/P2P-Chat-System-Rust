@@ -1,6 +1,6 @@
 [package]
 name = "lynq"
-version = "0.4.5"
+version = "0.4.6"
 description = "P2P chat app built with Rust, Tauri and iroh"
 authors = ["yama3394 (yamadaniel)"]
 edition = "2021"
