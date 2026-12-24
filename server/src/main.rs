@@ -98,6 +98,7 @@ async fn main() {
         .route("/register", post(register))
         .route("/login", post(login))
         .route("/users/{user_id}", get(get_user))
+        .route("/devices/{endpoint_id}", get(get_user_by_device))
         .route("/me/heartbeat", post(heartbeat))
         .with_state(state);
 
@@ -242,6 +243,31 @@ async fn get_user(
     Path(user_id): Path<String>,
 ) -> Result<Json<UserResponse>, StatusCode> {
     verify_token(&headers, &state.jwt_secret)?;
+    find_user(&state, user_id).await
+}
+
+// 端末のEndpointIdから、その持ち主を返す
+async fn get_user_by_device(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(endpoint_id): Path<String>,
+) -> Result<Json<UserResponse>, StatusCode> {
+    verify_token(&headers, &state.jwt_secret)?;
+
+    let user_id = sqlx::query_scalar::<_, String>(
+        "SELECT user_id FROM devices WHERE endpoint_id = $1",
+    )
+    .bind(&endpoint_id)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+
+    find_user(&state, user_id).await
+}
+
+// ユーザーの表示名・全端末・オンライン状態をまとめる
+async fn find_user(state: &AppState, user_id: String) -> Result<Json<UserResponse>, StatusCode> {
 
     let display_name = sqlx::query_scalar::<_, String>(
         "SELECT display_name FROM users WHERE user_id = $1",
