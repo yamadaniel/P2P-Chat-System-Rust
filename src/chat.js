@@ -50,6 +50,32 @@ const { listen } = window.__TAURI__.event;
 // 送信中に二重送信しないためのフラグ
 let sending = false;
 
+// ========== 秘匿表示 ==========
+
+// ダミー表示中かどうか
+let isDisguised = false;
+
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// 元の文と同じ文字数のダミーを作る
+function makeDecoy(text) {
+    const length = [...text].length;
+    const words = DECOY_WORDS.filter((word) => [...word].length === length);
+    if (words.length > 0) return pick(words);
+
+    let result = "";
+    while ([...result].length < length) result += pick(DECOY_SENTENCES);
+    return [...result].slice(0, length).join("");
+}
+
+// 本物とダミーを入れ替える
+function toggleDisguise() {
+    isDisguised = !isDisguised;
+    for (const el of document.querySelectorAll(".bms_message_text")) {
+        el.textContent = isDisguised ? el.dataset.decoy : el.dataset.real;
+    }
+}
+
 // 吹き出しを1つ追加する
 function addMessage(text, isMine) {
     const messages = document.querySelector('#bms_messages');
@@ -66,7 +92,9 @@ function addMessage(text, isMine) {
     const textEl = document.createElement("div");
     textEl.className = "bms_message_text";
     // textContentで入れる（相手の本文をHTMLとして解釈させない）
-    textEl.textContent = text;
+    textEl.dataset.real = text;
+    textEl.dataset.decoy = makeDecoy(text);
+    textEl.textContent = isDisguised ? textEl.dataset.decoy : text;
 
     content.appendChild(textEl);
     box.appendChild(content);
@@ -164,6 +192,13 @@ async function sendMessage() {
 
 async function setupChat() {
 
+    // Ctrl+Shift+Hで秘匿表示を切り替える
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.shiftKey && e.code === "KeyH" && !e.repeat) {
+            e.preventDefault();
+            toggleDisguise();
+        }
+    });
 
     // 送信ボタン
     document.querySelector("#bms_send_btn").addEventListener("click", sendMessage);

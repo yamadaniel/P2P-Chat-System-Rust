@@ -21,6 +21,7 @@ jobs:
         run: |
           node --input-type=module --check < src/main.js
           node --check src/chat.js
+          node --check src/decoys.js
       - name: タグと番号が同じか確認
         shell: bash
         run: |
