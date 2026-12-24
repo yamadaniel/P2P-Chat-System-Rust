@@ -156,12 +156,16 @@ async function setupAppSettings() {
 
   const settings = await invoke("get_settings");
   residentEl.checked = settings.resident;
+  const autostartEl = document.querySelector("#autostartToggle");
+  autostartEl.checked = settings.autostart;
   document.querySelector("#appVersion").textContent = await window.__TAURI__.app.getVersion();
 
   document.querySelector("#applyBtn").addEventListener("click", async () => {
     const msgEl = document.querySelector("#settings-msg");
     try {
-      await invoke("save_settings", { settings: {resident: residentEl.checked } });
+      await invoke("save_settings", {
+        settings: { resident: residentEl.checked, autostart: autostartEl.checked},
+      });
       msgEl.textContent = "設定を保存しました";
     } catch (error) {
       msgEl.textContent = error;
@@ -170,6 +174,6 @@ async function setupAppSettings() {
 }
 
 async function doLogout() {
-  await invoke("logout");
+  await invoke("logout");}
   location.href= "index.html";
 }

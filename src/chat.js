@@ -172,7 +172,7 @@ async function setupChat() {
     document.querySelector("#bms_send_message").addEventListener("input", (e) => {
         if (e.target.value.length >= e.target.maxLength) {
             document.querySelector('#search-result').textContent =
-                '入力できるのは${e.target.maxLength}文字までです';
+                `入力できるのは${e.target.maxLength}文字までです`;
         }
     })
 

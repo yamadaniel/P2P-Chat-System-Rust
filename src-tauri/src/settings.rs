@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Mutex};
+use tauri_plugin_autostart::ManagerExt;
 
 // 設定の中身。項目を増やすときはここに足す
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub resident: bool,
+    pub autostart: bool,
 }
 
 pub struct SettingsState {
@@ -33,9 +35,19 @@ pub fn get_settings(state: tauri::State<'_, SettingsState>) -> Settings {
 // 画面から受け取った設定をファイルとメモリの両方に反映する
 #[tauri::command]
 pub fn save_settings(
+    app: tauri::AppHandle,
     state: tauri::State<'_, SettingsState>,
     settings: Settings,
 ) -> Result<(), String> {
+    // 今の状態と違うときだけ、OSの自動切り替えを切り替える
+    let autolaunch = app.autolaunch();
+    let enabled = autolaunch.is_enabled().map_err(|e| e.to_string())?;
+    if settings.autostart && !enabled {
+        autolaunch.enable().map_err(|e| e.to_string())?;
+    } else if !settings.autostart && enabled {
+        autolaunch.disable().map_err(|e| e.to_string())?;
+    }
+
     let json = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
     std::fs::write(&state.path, json).map_err(|e| e.to_string())?;
     *state.current.lock().unwrap() = settings;
