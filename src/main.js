@@ -174,6 +174,6 @@ async function setupAppSettings() {
 }
 
 async function doLogout() {
-  await invoke("logout");}
+  await invoke("logout");
   location.href= "index.html";
 }
