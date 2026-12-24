@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::Manager;
 
+use crate::history::History;
+
 const MAIN_URL: &str ="https://main.winmirei.com";
 const SUB_URL: &str ="https://sub.winmirei.com";
 
@@ -164,12 +166,8 @@ pub struct UserInfo {
     
 }
 
-#[tauri::command]
-pub async fn get_user(
-    state: tauri::State<'_, ApiState>,
-    user_id: String,
-) -> Result<UserInfo, String> {
-
+// サーバーにユーザーを問い合わせる。見つからなければNone
+async fn fetch_user(state: &ApiState, path: &str) -> Result<Option<UserInfo>, String> {
     let token = state
         .token
         .lock()
@@ -178,13 +176,12 @@ pub async fn get_user(
         .ok_or("ログインしていません".to_string())?;
 
     let res = send_with_fallback(|base| {
-        state.client.get(format!("{base}/users/{user_id}")).bearer_auth(&token)
+        state.client.get(format!("{base}{path}")).bearer_auth(&token)
     })
     .await?;
 
-
     if res.status() == reqwest::StatusCode::NOT_FOUND {
-        return Err("ユーザーが見つかりません。IDが間違っています。".to_string());
+        return Ok(None);
     }
 
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
@@ -197,8 +194,47 @@ pub async fn get_user(
     }
 
     let user = res.json::<UserInfo>().await.map_err(|e| e.to_string())?;
+    Ok(Some(user))
+}
+
+#[tauri::command]
+pub async fn get_user(
+    state: tauri::State<'_, ApiState>,
+    history: tauri::State<'_, History>,
+    user_id: String,
+) -> Result<UserInfo, String> {
+    let user = fetch_user(&state, &format!("/users/{user_id}"))
+        .await?
+        .ok_or("ユーザーが見つかりません。IDが間違っています。".to_string())?;
+
+    // 一覧に名前を出せるように覚えておく。失敗しても検索は続ける
+    let _ = history
+        .save_peer(&user.user_id, &user.display_name, &user.endpoint_ids)
+        .await;
     Ok(user)
 }
+
+// 持ち主のわからない端末をサーバーに聞いて覚える。一人でも増えたらtrue
+#[tauri::command]
+pub async fn resolve_peers(
+    state: tauri::State<'_, ApiState>,
+    history: tauri::State<'_, History>,
+) -> Result<bool, String> {
+    let ids = history.unknown_peers().await.map_err(|e| e.to_string())?;
+    let mut found = false;
+    for id in ids {
+        // 通信に失敗したら、残りも失敗するはずなので?でやめる
+        if let Some(user) = fetch_user(&state, &format!("/devices/{id}")).await? {
+            history
+                .save_peer(&user.user_id, &user.display_name, &user.endpoint_ids)
+                .await
+                .map_err(|e| e.to_string())?;
+            found = true;
+        }
+    }
+    Ok(found)
+}
+
 
 #[tauri::command]
 pub fn logout(state: tauri::State<'_, ApiState>) {

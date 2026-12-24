@@ -93,11 +93,14 @@ pub fn run() {
             api::login,
             api::register,
             api::get_user,
+            api::resolve_peers,
             api::logout,
             settings::get_settings,
             settings::save_settings,
             history::save_sent,
             history::load_history,
+            history::list_peers,
+            history::peer_endpoints,
 
         ])
 
